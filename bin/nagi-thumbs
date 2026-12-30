@@ -1,0 +1,15 @@
+#!/bin/sh
+# one still per theme for the switcher
+state="${XDG_STATE_HOME:-$HOME/.local/state}/nagi/thumbs"
+mkdir -p "$state"
+for t in "${NAGI_ROOT:-$HOME/.local/share/nagi}"/themes/*.json "${XDG_CONFIG_HOME:-$HOME/.config}"/nagi/themes/*.json; do
+    [ -f "$t" ] || continue
+    name=$(basename "$t" .json)
+    for base in "${XDG_CONFIG_HOME:-$HOME/.config}/nagi" "${NAGI_ROOT:-$HOME/.local/share/nagi}"; do
+        video="$base/wallpapers/$(sed -n 's/.*"wallpaper": *"\([^"]*\)".*/\1/p' "$t")"
+        if [ -f "$video" ]; then
+            [ "$state/$name.jpg" -nt "$video" ] || ffmpeg -v error -y -ss 1 -i "$video" -frames:v 1 -vf scale=440:-1 "$state/$name.jpg"
+            break
+        fi
+    done
+done

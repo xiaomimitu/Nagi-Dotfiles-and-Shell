@@ -1,0 +1,22 @@
+#!/bin/sh
+# Collects what is needed to debug nagi into ~/nagi-report.txt. Window titles are left out.
+out="$HOME/nagi-report.txt"
+run() { printf '\n===== %s =====\n' "$*"; "$@" 2>&1; }
+{
+    run uname -r
+    run grep PRETTY_NAME /etc/os-release
+    run Hyprland --version
+    run qs --version
+    run hyprctl configerrors
+    run hyprctl getoption general:layout
+    printf '\n===== windows =====\n'
+    hyprctl clients 2>&1 | grep -E '^Window|class:|fullscreen|floating:' | sed 's/^\(Window [0-9a-f]*\).*/\1/'
+    for tool in cava cliphist grim ffmpeg wl-copy brightnessctl notify-send; do
+        command -v "$tool" >/dev/null || echo "missing: $tool"
+    done
+    run "$HOME/.local/bin/nagi-distro"
+    run cat "${XDG_STATE_HOME:-$HOME/.local/state}/nagi/hypr.lua"
+    printf '\n===== shell log =====\n'
+    qs log -c nagi 2>&1 | tail -n 150
+} > "$out"
+echo "saved $out - have a look, then send it over"

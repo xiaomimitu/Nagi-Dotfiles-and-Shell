@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Prints the running distro and where its own logo file is, as JSON."""
+import json, os
+from pathlib import Path
+
+def release():
+    out = {}
+    for f in ("/etc/os-release", "/usr/lib/os-release"):
+        try:
+            for line in Path(f).read_text().splitlines():
+                k, sep, v = line.partition("=")
+                if sep:
+                    out[k] = v.strip().strip("\"'")
+            break
+        except OSError:
+            pass
+    return out
+
+def icon(r):
+    ident = r.get("ID", "linux")
+    names = [r.get("LOGO"), {"nixos": "nix-snowflake", "arch": "archlinux-logo"}.get(ident),
+             f"{ident}-logo", f"{ident}-logo-icon", f"distributor-logo-{ident}", ident, "distributor-logo"]
+    roots = [Path(p) for p in ("/run/current-system/sw/share", "/usr/share", "/usr/local/share",
+                               os.path.expanduser("~/.nix-profile/share"))]
+    sizes = ("scalable", "1024x1024", "512x512", "256x256", "128x128", "96x96", "64x64", "48x48")
+    for name in filter(None, names):
+        for root in roots:
+            dirs = [root / "icons/hicolor" / s / "apps" for s in sizes] + [root / "pixmaps"]
+            for d in dirs:
+                for ext in ("svg", "png"):
+                    p = d / f"{name}.{ext}"
+                    if p.is_file():
+                        return str(p)
+    return ""
+
+r = release()
+print(json.dumps({"id": r.get("ID", "linux"), "name": r.get("NAME", "Linux"), "icon": icon(r)}))

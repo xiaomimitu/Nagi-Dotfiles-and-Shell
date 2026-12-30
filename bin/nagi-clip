@@ -1,0 +1,19 @@
+#!/bin/sh
+# list | copy ID | wipe   (thin wrapper over cliphist)
+cache="${XDG_RUNTIME_DIR:-/tmp}/nagi-clip"
+case "$1" in
+list)
+    mkdir -p "$cache" && chmod 700 "$cache"
+    cliphist list | head -n 80 | while IFS="$(printf '\t')" read -r id text; do
+        img=""
+        case "$text" in
+        "[[ binary data"*)
+            img="$cache/$id"
+            [ -s "$img" ] || printf '%s' "$id" | cliphist decode > "$img"
+            text="image" ;;
+        esac
+        printf '%s\t%s\t%s\n' "$id" "$img" "$text"
+    done ;;
+copy) printf '%s' "$2" | cliphist decode | wl-copy ;;
+wipe) cliphist wipe; rm -rf "$cache" ;;
+esac

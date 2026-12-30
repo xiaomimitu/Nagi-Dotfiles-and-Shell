@@ -1,0 +1,20 @@
+#!/bin/sh
+# remember the tiling layout and reload Hyprland
+state="${XDG_STATE_HOME:-$HOME/.local/state}/nagi"
+mkdir -p "$state"
+new="$1"
+if [ "$new" = next ]; then
+    current=$(cat "$state/layout" 2>/dev/null || sed -n 's/.*layout = "\([a-z]*\)".*/\1/p' "$state/hypr.lua" 2>/dev/null)
+    case "$current" in
+        scrolling) new=master ;;
+        master) new=dwindle ;;
+        dwindle) new=scrolling ;;
+        *) new=dwindle ;;
+    esac
+    command -v notify-send >/dev/null && notify-send -a nagi "Layout: $new"
+fi
+case "$new" in
+auto) rm -f "$state/layout"; [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && hyprctl reload >/dev/null; exit 0 ;;
+dwindle|scrolling|master) ;; *) echo "usage: nagi-layout dwindle|scrolling|master|next|auto" >&2; exit 1 ;; esac
+echo "$new" > "$state/layout"
+[ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && hyprctl reload >/dev/null
